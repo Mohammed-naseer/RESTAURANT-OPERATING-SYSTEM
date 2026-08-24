@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -22,7 +22,9 @@ import {
   VolumeX,
   ChevronDown,
   Building2,
-  ExternalLink
+  ExternalLink,
+  Menu as MenuIcon,
+  X
 } from 'lucide-react';
 import { useRestaurantStore } from '../store/restaurantStore';
 import { Role } from '../types';
@@ -30,8 +32,9 @@ import { RESTAURANT_INFO } from '../data/menuData';
 
 export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentRole, setCurrentRole, soundEnabled, setSoundEnabled, notifications, dismissNotification } = useRestaurantStore();
-  const [showRoleMenu, setShowRoleMenu] = React.useState(false);
-  const [showNotifications, setShowNotifications] = React.useState(false);
+  const [showRoleMenu, setShowRoleMenu] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -43,7 +46,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     badge?: string;
   }
 
-  // 17 Complete Sidebar Navigation Links as mandated
+  // 17 Complete Sidebar Navigation Links
   const navItems: NavItem[] = [
     { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard, roles: ['OWNER', 'MANAGER', 'CASHIER'] },
     { label: 'Orders', path: '/admin/orders', icon: UtensilsCrossed, roles: ['OWNER', 'MANAGER', 'CASHIER', 'WAITER'] },
@@ -65,7 +68,6 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
   ];
 
   const roleOptions: Role[] = ['OWNER', 'MANAGER', 'CASHIER', 'WAITER', 'KITCHEN'];
-
   const filteredNav = navItems.filter((item) => item.roles.includes(currentRole));
 
   const getPageTitle = () => {
@@ -74,10 +76,27 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     return matched ? matched.label : 'Restaurant OS';
   };
 
+  // Close mobile drawer on route change
+  const handleNavClick = () => {
+    setMobileMenuOpen(false);
+  };
+
   return (
     <div className="flex h-screen bg-slate-100 text-slate-900 font-sans overflow-hidden">
-      {/* High-Contrast Compact Sidebar */}
-      <aside className="w-60 bg-slate-950 text-slate-200 flex flex-col border-r border-slate-800 shrink-0 select-none">
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 bg-black/60 z-40 lg:hidden backdrop-blur-xs animate-fade-in"
+        />
+      )}
+
+      {/* High-Contrast Compact Sidebar (Desktop + Mobile Responsive Drawer) */}
+      <aside
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-slate-950 text-slate-200 flex flex-col border-r border-slate-800 shrink-0 select-none transform transition-transform duration-200 ease-in-out ${
+          mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
         {/* Brand Header */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between">
           <div>
@@ -86,15 +105,27 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
             </h1>
             <p className="text-[11px] text-amber-400 font-semibold">Cafe & Restaurant</p>
           </div>
-          <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-1.5 py-0.5 rounded border border-slate-700">
-            #001
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] bg-slate-800 text-slate-300 font-mono px-1.5 py-0.5 rounded border border-slate-700">
+              #001
+            </span>
+            {/* Mobile Close Button */}
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="lg:hidden p-1 rounded-md text-slate-400 hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Quick Launch QR Link */}
         <div className="px-3 pt-2 pb-1">
           <button
-            onClick={() => navigate('/order/T04')}
+            onClick={() => {
+              navigate('/order/T04');
+              setMobileMenuOpen(false);
+            }}
             className="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs text-amber-300 border border-slate-700 transition"
           >
             <span className="flex items-center gap-2 font-semibold">
@@ -114,7 +145,8 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
               <NavLink
                 key={item.path}
                 to={item.path}
-                className={`flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                onClick={handleNavClick}
+                className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
                   isActive
                     ? 'bg-slate-800 text-white border-l-4 border-amber-500 font-bold'
                     : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
@@ -138,7 +170,10 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
         <div className="p-3 border-t border-slate-800 bg-slate-950 space-y-2">
           {/* Link to Super Admin Platform */}
           <button
-            onClick={() => navigate('/super-admin')}
+            onClick={() => {
+              navigate('/super-admin');
+              setMobileMenuOpen(false);
+            }}
             className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-[11px] text-slate-300 border border-slate-800 transition"
           >
             <span className="flex items-center gap-1.5 font-medium text-slate-300">
@@ -191,10 +226,19 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
 
       {/* Main App Container */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100">
-        {/* Crisp Top Bar */}
-        <header className="h-14 bg-white border-b border-slate-200 px-6 flex items-center justify-between shrink-0 shadow-sm z-10">
-          <div className="flex items-center gap-3">
-            <h2 className="text-base font-extrabold text-slate-900 tracking-tight">
+        {/* Crisp Top Bar with Mobile Menu Toggle */}
+        <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-sm z-10">
+          <div className="flex items-center gap-2.5">
+            {/* Hamburger Button for Mobile/Tablet */}
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 text-slate-700 transition"
+              aria-label="Open Navigation Drawer"
+            >
+              <MenuIcon className="w-5 h-5" />
+            </button>
+
+            <h2 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate max-w-[140px] sm:max-w-none">
               {getPageTitle()}
             </h2>
             <span className="text-xs text-slate-400 font-medium hidden md:inline">
@@ -202,15 +246,11 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
             </span>
           </div>
 
-          {/* Right Top Status */}
-          <div className="flex items-center gap-4 text-xs font-semibold">
-            <span className="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md font-bold">
+          {/* Right Top Status & Mobile Controls */}
+          <div className="flex items-center gap-2 sm:gap-4 text-xs font-semibold">
+            <span className="hidden sm:inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Restaurant Online
-            </span>
-
-            <span className="text-slate-600 hidden sm:inline">
-              Shift: <strong className="text-slate-900">Dinner Service</strong>
+              Online
             </span>
 
             {/* Audio Cue Button */}
@@ -235,7 +275,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
               </button>
 
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-300 rounded-xl shadow-2xl p-3 z-50">
+                <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white border border-slate-300 rounded-xl shadow-2xl p-3 z-50">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <span className="text-xs font-bold text-slate-900">Live Alerts</span>
                     <span className="text-[10px] text-slate-500">{notifications.length} unread</span>
@@ -260,19 +300,78 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
             </div>
 
             {/* User Avatar */}
-            <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
+            <div className="flex items-center gap-1.5 sm:gap-2 pl-2 border-l border-slate-200">
               <div className="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
                 N
               </div>
-              <span className="font-bold text-slate-900 hidden sm:inline">Naseer (Owner)</span>
+              <span className="font-bold text-slate-900 hidden md:inline">Naseer (Owner)</span>
             </div>
           </div>
         </header>
 
-        {/* Main Body Content */}
-        <main className="flex-1 overflow-y-auto p-5 md:p-6 custom-scrollbar">
+        {/* Main Body Content with Responsive Padding & Mobile Safe-Area */}
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 md:p-6 custom-scrollbar pb-20 lg:pb-6">
           {children}
         </main>
+
+        {/* Bottom Navigation Bar for Mobile Devices */}
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 h-14 bg-slate-950 border-t border-slate-800 flex items-center justify-around px-2 z-30 select-none">
+          <NavLink
+            to="/admin/dashboard"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center py-1 px-2 text-[10px] font-bold ${
+                isActive ? 'text-amber-400' : 'text-slate-400 hover:text-slate-200'
+              }`
+            }
+          >
+            <LayoutDashboard className="w-4 h-4 mb-0.5" />
+            <span>Dashboard</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/orders"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center py-1 px-2 text-[10px] font-bold ${
+                isActive ? 'text-amber-400' : 'text-slate-400 hover:text-slate-200'
+              }`
+            }
+          >
+            <UtensilsCrossed className="w-4 h-4 mb-0.5" />
+            <span>Orders</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/tables"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center py-1 px-2 text-[10px] font-bold ${
+                isActive ? 'text-amber-400' : 'text-slate-400 hover:text-slate-200'
+              }`
+            }
+          >
+            <Grid3X3 className="w-4 h-4 mb-0.5" />
+            <span>Tables</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/billing"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center py-1 px-2 text-[10px] font-bold ${
+                isActive ? 'text-amber-400' : 'text-slate-400 hover:text-slate-200'
+              }`
+            }
+          >
+            <Receipt className="w-4 h-4 mb-0.5" />
+            <span>Billing</span>
+          </NavLink>
+
+          <button
+            onClick={() => setMobileMenuOpen(true)}
+            className="flex flex-col items-center justify-center py-1 px-2 text-[10px] font-bold text-slate-400 hover:text-slate-200"
+          >
+            <MenuIcon className="w-4 h-4 mb-0.5" />
+            <span>More</span>
+          </button>
+        </nav>
       </div>
     </div>
   );
